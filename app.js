@@ -42,12 +42,14 @@
     var cum = [0];
     for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
     var km = cum[cum.length - 1] / 1000;
-    var cps = (raw.checkpoints || []).map(function (c) {
+    var cps = (raw.checkpoints || []).map(function (c, i, all) {
       var best = 0, bd = Infinity;
       for (var j = 0; j < pts.length; j++) {
         var d = hav([c.lat, c.lon], pts[j]);
         if (d < bd) { bd = d; best = j; }
       }
+      // On a loop the finish sits on the start, so the nearest point alone would put it at 0 km.
+      if (i && i === all.length - 1 && hav([c.lat, c.lon], pts[pts.length - 1]) < 100) best = pts.length - 1;
       return { name: c.name, role: c.role || '', km: cum[best] / 1000, idx: best };
     });
     if (!cps.length && pts.length) {
@@ -291,7 +293,7 @@
       var s = parseFloat(params.get('speed'));
       if (isFinite(s) && s >= 10 && s <= 35) state.speed = s;
     }
-    if (params.has('start') && /^\d{1,2}:\d{2}$/.test(params.get('start'))) state.start = params.get('start');
+    if (params.has('start') && /^([01]?\d|2[0-3]):[0-5]\d$/.test(params.get('start'))) state.start = params.get('start');
 
     speedInput.value = String(state.speed);
     function paintRange() {
