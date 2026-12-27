@@ -30,6 +30,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);f
 .oc-wordmark{font-family:var(--display);font-style:italic;font-size:31px;line-height:.92;letter-spacing:.005em;text-transform:uppercase;margin:0}
 @media(min-width:768px){.oc-wordmark{font-size:38px}}
 .oc-attr{margin:3px 0 0;font-size:13px;line-height:1.25;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.oc-attr a{color:var(--ink)}
 .oc-attr b{font-family:var(--display);font-style:italic;font-weight:400;font-size:15px;letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
 .oc-attr i{font-style:normal;font-weight:700;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:3px 5px 2px}
 
