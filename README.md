@@ -1,0 +1,75 @@
+# Open Cycle
+
+A ride report for group rides. Give it a GPX and a target average speed, and it tells you the distance, the climbing, the route on a map, and the time the group reaches each checkpoint and regroup point.
+
+A group ride does not have one finish time. It stops to regroup, so the question at every turn is "when does the group get here". Open Cycle answers that at whatever average you pick, and the times move as you move the slider.
+
+**powered by Morning Pedal by PuneRunners**
+
+![Open Cycle at desktop width](screenshot-desktop.png)
+
+## Run it
+
+Download the folder and open `index.html` in a browser. No build step, no install, no server, no account, no network calls. It works from a plain file open (`file://`).
+
+Load your own ride with **Load a GPX**. The file is read in the browser and never uploaded anywhere.
+
+Deep links work too, for sharing a report at a set speed and start time:
+
+```
+index.html?speed=24.5&start=06:15
+```
+
+## What it shows
+
+- Distance, total climbing, ride time at your average, and the finish time
+- The route drawn on a map with numbered checkpoints
+- A checkpoint table: kilometres, the clock time the group gets there, and the riding time since the previous point
+- Two controls: average speed (10 to 35 km/h) and start time
+
+## What it reads from the GPX
+
+| GPX | Used as |
+| --- | --- |
+| `<trkpt>` track points | the route. Falls back to `<rtept>` if there is no track |
+| `<ele>` elevation | total climbing. No elevation in the file, no climbing number |
+| `<wpt>` waypoints | checkpoints. Each snaps to the nearest point on the track. `<name>` is the label, `<desc>` an optional role |
+
+A file with no waypoints still works: you get the start and the finish.
+
+## How the numbers are made
+
+- **Distance** is the haversine sum over the track.
+- **Climbing** smooths the elevation over five points, then counts rises with a 0.75 m threshold so GPS noise does not inflate it. It is a rough number on purpose. Barometric elevation in a file is better than GPS elevation.
+- **Times** are moving time at the average you set. Stops, regroups, red lights and chai are not in the number. The clock column is that moving time added to your start time, so real arrivals will be later. Ride to the road, not the clock.
+
+## The sample route
+
+Morning Pedal by PuneRunners, first Sunday ride, 13 December 2026: Copper Chocs, Viman Nagar to Garware Chowk, Deccan Gymkhana. 17.22 km, five points: Copper Chocs (start), Poonawala Golf Course Yerwada, Sangamwadi signal, COEP JM Road, Garware Chowk (finish).
+
+The trace is the club's own route as drawn on onthegomap.com/s/s3ss4idu, decoded from that share link: 451 points, 17.23 km by haversine against 17.22 km in the route planner. It is that trace, not a redraw. The club's GPX carried no elevation, so elevation was sampled from the Open-Meteo elevation API and stored in `sample-route.gpx` and `sample-route.js`.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html` | the page |
+| `style.css` | Morning Pedal brand kit styling, fonts embedded |
+| `app.js` | GPX parsing, distance, climbing, splits, map |
+| `sample-route.js` | the preloaded ride |
+| `sample-route.gpx` | the same ride as a GPX you can load or copy |
+| `basemap-pune.js` | OpenStreetMap context for the sample area |
+
+## Map
+
+Roads, water, parks and rail around the sample route, pulled from OpenStreetMap through Overpass and simplified to about 5,000 points. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. A GPX outside that area draws without a basemap; the route line, the checkpoints and the scale bar still work.
+
+## Brand and type
+
+Designed in the Morning Pedal brand kit: Pre-dawn Indigo `#2B3272`, Mist Paper `#FAF6EF`, Ink `#1C1917`, Saffron Sunrise `#F4570A` for the one accent, Marigold `#FFB627`, Deccan Maroon `#77202D`. Flat colour only, no gradients, glows or soft shadows.
+
+Anton, Mukta and IBM Plex Mono, subset and embedded in `style.css`, all SIL Open Font License.
+
+## Licence
+
+No licence has been chosen for this project yet.
