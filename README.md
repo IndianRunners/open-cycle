@@ -4,7 +4,7 @@ A ride report for group rides. Give it a GPX and a target average speed, and it 
 
 A group ride does not have one finish time. It stops to regroup, so the question at every turn is "when does the group get here". Open Cycle answers that at whatever average you pick, and the times move as you move the slider.
 
-**powered by Morning Pedal by PuneRunners**
+**powered by [Morning Pedal](https://morningpedal.vercel.app/) by PuneRunners**
 
 ![Open Cycle at desktop width](screenshot-desktop.png)
 
