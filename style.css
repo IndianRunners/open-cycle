@@ -105,3 +105,23 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);f
 .oc-fine{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--muted);margin:0}
 .oc-fine a{color:inherit}
 .oc-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* page link + races list */
+.oc-nav{margin-left:auto}
+.oc-nav a{display:flex;align-items:center;min-height:44px;font-weight:700;font-size:14px;color:var(--ink);text-underline-offset:3px}
+@media(max-width:519px){.oc-mast{flex-wrap:wrap}.oc-nav{margin:0;width:100%}}
+.oc-filters{display:grid;gap:16px;margin:24px 0 0}
+.oc-filters[hidden],.oc-race[hidden]{display:none}
+@media(min-width:768px){.oc-filters{grid-template-columns:1fr 220px;gap:28px}}
+.oc-filters input,.oc-filters select{width:100%;height:46px;padding:0 10px;font:600 17px var(--body);color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:0}
+.oc-filters :focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+.oc-races{list-style:none;margin:24px 0 0;padding:0;border-top:2px solid var(--ink)}
+.oc-race{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.oc-race p{margin:0}
+.oc-when{font-family:var(--display);font-size:21px;line-height:1.15;color:var(--indigo)}
+.oc-race .oc-name{font-weight:700;font-size:18px;line-height:1.3;color:var(--ink);text-underline-offset:3px}
+.oc-race .oc-sub{font-size:14.5px;color:var(--muted)}
+@media(min-width:768px){.oc-race{grid-template-columns:150px 1fr}.oc-when{font-size:25px}}
+.oc-more{margin:0;padding-left:20px}
+.oc-more li{margin:0 0 8px}
+.oc-more a{color:var(--ink)}
