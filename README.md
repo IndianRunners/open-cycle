@@ -90,4 +90,6 @@ Add a race, fix the guide, or change the code: see [CONTRIBUTING.md](CONTRIBUTIN
 
 ## Licence
 
-No licence has been chosen for this project yet.
+[MIT](LICENSE). Use it, change it and share it, and keep the copyright notice.
+
+Not covered by it: the Open Cycle, Morning Pedal and PuneRunners names and logos, the map data in `basemap-pune.js` (© OpenStreetMap contributors, ODbL) and the embedded fonts (SIL Open Font License).

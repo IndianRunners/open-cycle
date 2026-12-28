@@ -30,4 +30,6 @@ Edit `guide.html`. Short sentences, plain words, no brands and no paid links. Sa
 4. Run `node check.js`. It should print `ok`.
 5. Look at the page on a phone-sized screen, then open a pull request that says what changed and why.
 
+By contributing, you agree that your work is shared under the [MIT licence](LICENSE).
+
 Be kind. No one rides alone.
