@@ -1,0 +1,46 @@
+name: Add or fix a race
+description: A cycle race, ultra or ride in India that is missing or wrong
+title: "Race: "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Event name
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date
+      placeholder: 21 February 2027
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: City and state
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Organiser's page
+      description: We need this to check the date.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options:
+        - Race
+        - Ultra
+        - Ride, not a race
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Distances, entry closing date, or what is wrong

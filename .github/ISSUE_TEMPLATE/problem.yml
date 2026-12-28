@@ -1,0 +1,15 @@
+name: Report a problem or share an idea
+description: Something broke, a line in the guide is wrong, or you want a feature
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what would help?
+      description: Issues are public. Do not attach a GPX that starts at your home.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and browser
+      placeholder: Android phone, Chrome

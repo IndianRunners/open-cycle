@@ -84,6 +84,10 @@ Designed in the Morning Pedal brand kit: Pre-dawn Indigo `#2B3272`, Mist Paper `
 
 Anton, Mukta and IBM Plex Mono, subset and embedded in `style.css`, all SIL Open Font License.
 
+## Help out
+
+Add a race, fix the guide, or change the code: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 No licence has been chosen for this project yet.

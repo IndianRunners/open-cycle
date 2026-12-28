@@ -144,7 +144,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);f
 @media(min-width:768px){.oc-race{grid-template-columns:150px 1fr}.oc-when{font-size:25px}}
 .oc-more{margin:0;padding-left:20px}
 .oc-more li{margin:0 0 8px}
-.oc-more a{color:var(--ink)}
+.oc-more a,.oc-add{color:var(--ink)}
 
 /* guide */
 .oc-toc{margin:22px 0 0;padding:14px 0 6px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
