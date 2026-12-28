@@ -114,6 +114,18 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);f
 .oc-actions .oc-reset[hidden]{display:none}
 .oc-actions a:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
 
+/* weather */
+.oc-wx-form{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end}
+.oc-wx-form .oc-time{max-width:none}
+.oc-wx-form button{border:0;font-family:var(--body)}
+.oc-wx-form button:disabled{opacity:.6;cursor:default}
+.oc-wx-form button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+.oc-wx{margin-top:14px}
+.oc-wx:empty{display:none}
+.oc-wx .oc-split{grid-template-columns:52px 1fr auto}
+.oc-wx .oc-n-time{width:auto;height:auto;background:none;color:var(--indigo);justify-content:start;font-size:19px}
+@media(min-width:768px){.oc-wx .oc-split{grid-template-columns:60px 170px 1fr auto}}
+
 /* page link + races list */
 .oc-nav{margin-left:auto}
 .oc-nav a{display:flex;align-items:center;min-height:44px;font-weight:700;font-size:14px;color:var(--ink);text-underline-offset:3px}

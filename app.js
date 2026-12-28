@@ -1,5 +1,6 @@
 /* Open Cycle — a ride report for group rides.
-   Reads a GPX in the browser. No dependencies, no network, no build step. */
+   Reads a GPX in the browser. No dependencies, no build step.
+   The only network call is the forecast, and only when someone asks for it. */
 (function () {
   'use strict';
 
@@ -8,7 +9,7 @@
   var BASEMAP = window.OPEN_CYCLE_BASEMAP || null;
   var SAMPLE = window.OPEN_CYCLE_SAMPLE || null;
 
-  var state = { route: null, speed: 22, start: '06:00', stop: 0, sample: false };
+  var state = { route: null, speed: 22, start: '06:00', stop: 0, sample: false, wx: null };
 
   /* ---------- geometry ---------- */
   function rad(d) { return d * Math.PI / 180; }
@@ -234,6 +235,103 @@
       (s.pct >= 1 ? ' The steepest 200 m averages ' + s.pct.toFixed(1) + '%, from ' + s.km.toFixed(1) + ' km.' : ' No real climbs.'));
   }
 
+  /* ---------- weather ---------- */
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dayFrom(d, days) { return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)); }
+
+  // Five spots spread evenly along the ride: start, quarter, half, three quarters, finish.
+  function wxSpots(route) {
+    return [0, 1, 2, 3, 4].map(function (q) {
+      var m = route.km * 250 * q, i = 0;
+      while (i < route.cum.length - 1 && route.cum[i] < m) i++;
+      return { km: m / 1000, lat: route.points[i][0], lon: route.points[i][1] };
+    });
+  }
+
+  function minutesTo(km) { return parseClock(state.start) + km / state.speed * 60 + stoppedBefore(state.route, km, state.stop); }
+
+  // from is where the wind comes from, so riding towards it is a headwind.
+  function windOn(bearing, from) {
+    var off = Math.abs((bearing - from) % 360);
+    if (off > 180) off = 360 - off;
+    return off <= 45 ? 'head' : off >= 135 ? 'tail' : 'side';
+  }
+  function bearing(a, b) {
+    return (Math.atan2((b[1] - a[1]) * Math.cos(rad((a[0] + b[0]) / 2)), b[0] - a[0]) * 180 / Math.PI + 360) % 360;
+  }
+
+  function windSplit(route, winds) {
+    var km = { head: 0, tail: 0, side: 0 };
+    for (var i = 1; i < route.points.length; i++) {
+      var w = winds[Math.min(4, Math.round(route.cum[i] / 1000 / route.km * 4))];
+      km[windOn(bearing(route.points[i - 1], route.points[i]), w.from)] += (route.cum[i] - route.cum[i - 1]) / 1000;
+    }
+    return km;
+  }
+
+  function wxMessage(text) { setText('oc-wx-note', text); }
+
+  function loadWeather() {
+    var date = document.getElementById('oc-date'), day = date.value, route = state.route, btn = document.getElementById('oc-wx-go');
+    clearWeather();
+    if (!day || !date.checkValidity()) { wxMessage('Pick a day from today up to ' + new Date(date.max + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. Forecasts do not reach further.'); return; }
+    var d = new Date(day + 'T00:00'), end = dayFrom(d, 2);
+    var spots = wxSpots(route);
+    // Two decimals is about 1 km: enough for a forecast, without giving away a front door.
+    function list(k) { return spots.map(function (s) { return s[k].toFixed(2); }).join(','); }
+    wxMessage('Getting the forecast…');
+    btn.disabled = true;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + list('lat') + '&longitude=' + list('lon') +
+      '&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m&timezone=auto' +
+      '&start_date=' + day + '&end_date=' + (end > date.max ? date.max : end))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        if (state.route !== route || date.value !== day) return;   // the ride or the day changed while waiting
+        state.wx = data.map(function (x) { return x.hourly; });
+        renderWeather();
+      })
+      .catch(function () {
+        if (state.route === route && date.value === day) { state.wx = null; wxMessage('The forecast did not load. Check your connection and try again.'); }
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function clearWeather() {
+    state.wx = null;
+    document.getElementById('oc-wx').innerHTML = '';
+    wxMessage('');
+  }
+
+  function renderWeather() {
+    if (!state.wx) return;
+    var winds = [], html = '';
+    var spots = wxSpots(state.route).map(function (s, i) {
+      var min = minutesTo(s.km), h = state.wx[i], t = Math.round(min / 60);
+      return { km: s.km, min: min, temp: h.temperature_2m[t], rain: h.precipitation_probability[t],
+        speed: h.wind_speed_10m[t], gust: h.wind_gusts_10m[t], from: h.wind_direction_10m[t] };
+    });
+    var known = spots.every(function (s) { return [s.temp, s.speed, s.gust, s.from].every(function (v) { return typeof v === 'number'; }); });
+    if (!known) {
+      document.getElementById('oc-wx').innerHTML = '';
+      wxMessage('This ride runs past the end of the forecast. Pick an earlier day.');
+      return;
+    }
+    spots.forEach(function (s, i) {
+      var side = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(s.from / 45) % 8];
+      winds.push(s);
+      html += '<li class="oc-split"><span class="oc-n oc-n-time">' + fmtClock(s.min) + '</span>' +
+        '<span class="oc-name">' + ['Start', 'A quarter in', 'Halfway', 'Three quarters in', 'Finish'][i] + '</span>' +
+        '<span class="oc-clock">' + Math.round(s.temp) + '°C</span>' +
+        '<span class="oc-sub">' + (typeof s.rain === 'number' ? 'rain ' + s.rain + '% · ' : '') +
+        'wind ' + Math.round(s.speed) + ' km/h from the ' + side + ', gusts ' + Math.round(s.gust) + '</span></li>';
+    });
+    document.getElementById('oc-wx').innerHTML = html;
+    var k = windSplit(state.route, winds);
+    var strongest = Math.max.apply(null, winds.map(function (w) { return w.speed; }));
+    wxMessage(strongest < 6 ? 'Barely any wind.' :
+      'Headwind for ' + k.head.toFixed(1) + ' km, tailwind for ' + k.tail.toFixed(1) + ' km, side wind for ' + k.side.toFixed(1) + ' km.');
+  }
+
   /* ---------- render ---------- */
   function update() {
     var r = state.route;
@@ -244,6 +342,7 @@
     setText('oc-climb', r.climb == null ? '—' : '+' + Math.round(r.climb).toLocaleString('en-US') + ' m');
     var totalSec = r.km / speed * 3600;
     setText('oc-time', fmtDur(totalSec));
+    renderWeather();
     var finish = fmtClock(startMin + totalSec / 60 + stoppedBefore(r, r.km, state.stop));
     setText('oc-finish', finish);
 
@@ -290,6 +389,7 @@
     document.getElementById('oc-reset').hidden = !!isSample || !SAMPLE;
     renderMap(route);
     renderProfile(route);
+    clearWeather();
     update();
   }
 
@@ -406,6 +506,14 @@
       update();
     });
     stopInput.addEventListener('blur', function () { stopInput.value = state.stop; });
+    // The forecast reaches 16 days. Start on the ride's own day if it is in range, otherwise next Sunday.
+    var dateInput = document.getElementById('oc-date'), now = new Date();
+    var rideDay = SAMPLE && SAMPLE.date ? ymd(new Date(SAMPLE.date)) : '';
+    dateInput.min = ymd(now);
+    dateInput.max = dayFrom(now, 15);
+    dateInput.value = rideDay >= dateInput.min && rideDay <= dateInput.max ? rideDay : dayFrom(now, 7 - now.getDay());
+    dateInput.addEventListener('change', clearWeather);
+    document.getElementById('oc-wx-go').addEventListener('click', loadWeather);
     document.getElementById('oc-file').addEventListener('change', function (e) {
       if (e.target.files && e.target.files[0]) readFile(e.target.files[0]);
     });
@@ -425,7 +533,7 @@
     if (SAMPLE) setRoute(buildRoute(SAMPLE), true);
   }
 
-  window.OpenCycle = { parseGpx: parseGpx, buildRoute: buildRoute, setRoute: setRoute, state: state, steepest: steepest, stoppedBefore: stoppedBefore };
+  window.OpenCycle = { parseGpx: parseGpx, buildRoute: buildRoute, setRoute: setRoute, state: state, steepest: steepest, stoppedBefore: stoppedBefore, windOn: windOn, windSplit: windSplit };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

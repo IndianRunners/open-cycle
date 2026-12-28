@@ -78,6 +78,18 @@
       <p class="oc-actions"><a class="oc-file" id="oc-share" href="https://wa.me/" target="_blank" rel="noopener">Send on WhatsApp</a><a class="oc-reset" id="oc-gpx" href="sample-route.gpx" download>Download the GPX</a></p>
     </section>
 
+    <section class="oc-section" aria-labelledby="oc-wx-title">
+      <h2 id="oc-wx-title">Weather and wind</h2>
+      <p class="oc-note">The forecast for the hour the group is there. Pressing the button sends five rough spots on the route to Open-Meteo, never the GPX.</p>
+      <div class="oc-wx-form">
+        <div class="oc-field"><label for="oc-date">Ride day</label><input class="oc-time" id="oc-date" type="date"></div>
+        <button class="oc-file" id="oc-wx-go" type="button">Get the forecast</button>
+      </div>
+      <p class="oc-msg" id="oc-wx-note" role="status"></p>
+      <ol class="oc-splits oc-wx" id="oc-wx"></ol>
+      <p class="oc-credit">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, CC BY 4.0.</p>
+    </section>
+
     <section class="oc-load" aria-labelledby="oc-load-title">
       <h2 id="oc-load-title" class="oc-k">Your own ride</h2>
       <p><label class="oc-file">Load a GPX<input id="oc-file" type="file" accept=".gpx,application/gpx+xml,text/xml"></label><button class="oc-reset" id="oc-reset" type="button" hidden>Back to the sample ride</button></p>
@@ -91,7 +103,7 @@
       <p>No one rides alone. Regroup at every turn.</p>
       <p>Helmet on. Ears open.</p>
     </div>
-    <p class="oc-fine">Open Cycle is a tool from Morning Pedal by PuneRunners. Static page, no accounts, no tracking, nothing leaves the browser unless you share it. Times are estimates, not a schedule: ride to the road, not the clock.</p>
+    <p class="oc-fine">Open Cycle is a tool from Morning Pedal by PuneRunners. Static page, no accounts, no tracking, nothing leaves the browser unless you share it or ask for the forecast. Times are estimates, not a schedule: ride to the road, not the clock.</p>
   </footer>
 
 </div>

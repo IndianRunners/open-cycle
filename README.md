@@ -10,9 +10,11 @@ A group ride does not have one finish time. It stops to regroup, so the question
 
 ## Run it
 
-Download the folder and open `index.html` in a browser. No build step, no install, no server, no account, no network calls. It works from a plain file open (`file://`).
+Download the folder and open `index.html` in a browser. No build step, no install, no server, no account. It works from a plain file open (`file://`).
 
 Load your own ride with **Load a GPX**. The file is read in the browser and never uploaded anywhere.
+
+The one network call is the forecast, made only when you press **Get the forecast**. It sends five spots on the route, rounded to about 1 km, and the day to [Open-Meteo](https://open-meteo.com/). Its free service is for non-commercial use, under 10,000 calls a day.
 
 Deep links work too, for sharing a report at a set speed and start time:
 
@@ -26,6 +28,7 @@ index.html?speed=24.5&start=06:15&stop=5
 - The route drawn on a map with numbered checkpoints
 - A checkpoint table: kilometres, the clock time the group gets there, and the riding time since the previous point
 - The elevation profile, with the high point, the low point and the steepest 200 m
+- Weather and wind for the ride day, up to 15 days ahead: temperature, rain chance, wind and gusts at five spots for the hour the group is there, and how many kilometres are into a headwind
 - Three controls: average speed (10 to 35 km/h), start time, and minutes per stop
 - **Send on WhatsApp**, which opens WhatsApp with the whole plan written out. A link is included for the sample ride only, because a GPX you load never leaves your browser
 
@@ -59,7 +62,7 @@ The trace is the club's own route as drawn on onthegomap.com/s/s3ss4idu, decoded
 | `races.html` | upcoming cycle races, ultras and rides in India. Add an event by copying an `<li>`; it hides itself once it is over |
 | `style.css` | Morning Pedal brand kit styling, fonts embedded |
 | `app.js` | GPX parsing, distance, climbing, splits, map |
-| `check.js` | checks the stop and gradient sums: `node check.js` |
+| `check.js` | checks the stop, gradient and wind sums: `node check.js` |
 | `sample-route.js` | the preloaded ride |
 | `sample-route.gpx` | the same ride as a GPX you can load or copy |
 | `basemap-pune.js` | OpenStreetMap context for the sample area |
