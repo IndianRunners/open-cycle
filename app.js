@@ -8,7 +8,7 @@
   var BASEMAP = window.OPEN_CYCLE_BASEMAP || null;
   var SAMPLE = window.OPEN_CYCLE_SAMPLE || null;
 
-  var state = { route: null, speed: 22, start: '06:00' };
+  var state = { route: null, speed: 22, start: '06:00', stop: 0, sample: false };
 
   /* ---------- geometry ---------- */
   function rad(d) { return d * Math.PI / 180; }
@@ -20,15 +20,20 @@
     return 2 * EARTH * Math.asin(Math.sqrt(h));
   }
 
-  function ascent(points) {
+  // Elevation averaged over five points, or null when any point has none.
+  function smoothEle(points) {
     var el = points.map(function (p) { return p[2]; });
     if (el.length < 3) return null;
     for (var i = 0; i < el.length; i++) if (el[i] === null || el[i] === undefined || !isFinite(el[i])) return null;
-    var sm = el.map(function (_, i) {
+    return el.map(function (_, i) {
       var a = Math.max(0, i - 2), b = Math.min(el.length, i + 3), s = 0;
       for (var j = a; j < b; j++) s += el[j];
       return s / (b - a);
     });
+  }
+
+  function ascent(sm) {
+    if (!sm) return null;
     var up = 0, ref = sm[0];
     for (var k = 1; k < sm.length; k++) {
       if (sm[k] - ref > 0.75) { up += sm[k] - ref; ref = sm[k]; }
@@ -37,11 +42,30 @@
     return up;
   }
 
+  // The 200 m with the highest average gradient. cum is in metres.
+  function steepest(cum, ele) {
+    var best = { pct: 0, km: 0 }, j = 0;
+    for (var i = 0; i < cum.length; i++) {
+      var end = cum[i] + 200;
+      while (j < cum.length && cum[j] < end) j++;
+      if (j === cum.length) break;
+      var z = ele[j - 1] + (ele[j] - ele[j - 1]) * (end - cum[j - 1]) / (cum[j] - cum[j - 1]);
+      var pct = (z - ele[i]) / 2;
+      if (pct > best.pct) best = { pct: pct, km: cum[i] / 1000 };
+    }
+    return best;
+  }
+
+  // Minutes stopped before reaching km. The start, the finish and the point itself do not count.
+  function stoppedBefore(route, km, minutes) {
+    return minutes * route.checkpoints.filter(function (c) { return c.km > 0.1 && c.km < km - 0.1; }).length;
+  }
+
   function buildRoute(raw) {
     var pts = raw.points || [];
     var cum = [0];
     for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
-    var km = cum[cum.length - 1] / 1000;
+    var km = cum[cum.length - 1] / 1000, ele = smoothEle(pts);
     var cps = (raw.checkpoints || []).map(function (c, i, all) {
       var best = 0, bd = Infinity;
       for (var j = 0; j < pts.length; j++) {
@@ -61,8 +85,10 @@
       date: raw.date || null,
       source: raw.source || '',
       points: pts,
+      cum: cum,
+      ele: ele,
       km: km,
-      climb: ascent(pts),
+      climb: ascent(ele),
       checkpoints: cps
     };
   }
@@ -176,6 +202,38 @@
     svg.innerHTML = '<title id="oc-map-title">' + esc(route.name) + '</title>' + out;
   }
 
+  /* ---------- elevation ---------- */
+  function renderProfile(route) {
+    var box = document.getElementById('oc-profile'), svg = document.getElementById('oc-profile-svg');
+    box.hidden = !route.ele || !route.km;
+    if (box.hidden) return;
+    var ele = route.ele, lo = Infinity, hi = -Infinity;
+    ele.forEach(function (z) { if (z < lo) lo = z; if (z > hi) hi = z; });
+
+    var W = Math.max(280, Math.round(svg.parentNode.clientWidth)), H = 190, top = 44, base = H - 26;
+    var span = Math.max(hi - lo, 50);   // a flat ride should look flat
+    function x(km) { return (km / route.km * W).toFixed(1); }
+    function y(z) { return (base - 8 - (z - lo) / span * (base - 8 - top)).toFixed(1); }
+
+    var line = ele.map(function (z, i) { return x(route.cum[i] / 1000) + ' ' + y(z); }).join('L');
+    var out = '<path d="M0 ' + base + 'L' + line + 'L' + W + ' ' + base + 'Z" fill="#2B3272"/>' +
+              '<path d="M' + line + '" fill="none" stroke="#F4570A" stroke-width="3" stroke-linejoin="round"/>';
+    route.checkpoints.forEach(function (c, i) {
+      var cx = Math.min(W - 11, Math.max(11, +x(c.km)));
+      out += '<path d="M' + cx + ' 22V' + y(ele[c.idx]) + '" stroke="#1C1917" stroke-width="1" stroke-dasharray="3 3"/>' +
+             '<circle cx="' + cx + '" cy="12" r="11" fill="#FFB627"/>' +
+             '<text x="' + cx + '" y="16.5" text-anchor="middle" font-family="Anton, Arial Narrow, sans-serif" font-size="12.5" fill="#1C1917">' + (i + 1) + '</text>';
+    });
+    out += '<g font-family="Plex Mono, monospace" font-size="12" fill="#1C1917"><text x="0" y="' + (H - 6) + '">0 km</text>' +
+           '<text x="' + W + '" y="' + (H - 6) + '" text-anchor="end">' + route.km.toFixed(1) + ' km</text></g>';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.innerHTML = out;
+
+    var s = steepest(route.cum, ele);
+    setText('oc-profile-note', 'Lowest ' + Math.round(lo) + ' m, highest ' + Math.round(hi) + ' m.' +
+      (s.pct >= 1 ? ' The steepest 200 m averages ' + s.pct.toFixed(1) + '%, from ' + s.km.toFixed(1) + ' km.' : ' No real climbs.'));
+  }
+
   /* ---------- render ---------- */
   function update() {
     var r = state.route;
@@ -186,7 +244,8 @@
     setText('oc-climb', r.climb == null ? '—' : '+' + Math.round(r.climb).toLocaleString('en-US') + ' m');
     var totalSec = r.km / speed * 3600;
     setText('oc-time', fmtDur(totalSec));
-    setText('oc-finish', fmtClock(startMin + totalSec / 60));
+    var finish = fmtClock(startMin + totalSec / 60 + stoppedBefore(r, r.km, state.stop));
+    setText('oc-finish', finish);
 
     var bits = [];
     if (r.date) {
@@ -199,27 +258,38 @@
     bits.push(r.checkpoints.length + (r.checkpoints.length === 1 ? ' point' : ' points'));
     setText('oc-kicker', bits.join(' · '));
 
-    var rows = '';
+    var rows = '', plan = ['*' + r.name + '*', bits.join(' · '), 'Average ' + speed + ' km/h' + (state.stop ? ', ' + state.stop + ' min at each stop' : ''), ''];
     r.checkpoints.forEach(function (c, i) {
-      var sec = c.km / speed * 3600;
+      var clock = fmtClock(startMin + c.km / speed * 60 + stoppedBefore(r, c.km, state.stop));
+      plan.push(clock + '  ' + c.name);
       var prev = i ? r.checkpoints[i - 1].km : 0;
       var sub = c.km.toFixed(1) + ' km';
       if (i) sub += ' · +' + fmtDur((c.km - prev) / speed * 3600);
       rows += '<li class="oc-split">' +
         '<span class="oc-n" aria-hidden="true">' + (i + 1) + '</span>' +
         '<span class="oc-name">' + esc(c.name) + '</span>' +
-        '<span class="oc-clock">' + fmtClock(startMin + sec / 60) + '</span>' +
+        '<span class="oc-clock">' + clock + '</span>' +
         '<span class="oc-sub">' + sub + '</span></li>';
     });
     document.getElementById('oc-splits').innerHTML = rows;
+
+    plan.push('', 'Finish about ' + finish + '. Times are estimates.');
+    // Only the sample ride can be opened from a link: a loaded GPX stays in this browser.
+    if (state.sample && /^http/.test(location.protocol)) {
+      plan.push(location.origin + location.pathname + '?speed=' + speed + '&start=' + state.start + '&stop=' + state.stop);
+    }
+    document.getElementById('oc-share').href = 'https://wa.me/?text=' + encodeURIComponent(plan.join('\n'));
   }
 
   function setRoute(route, isSample) {
     state.route = route;
+    state.sample = !!isSample;
+    document.getElementById('oc-gpx').hidden = !isSample;
     document.getElementById('oc-ride-name').textContent = route.name;
     document.title = route.name + ' — Open Cycle';
     document.getElementById('oc-reset').hidden = !!isSample || !SAMPLE;
     renderMap(route);
+    renderProfile(route);
     update();
   }
 
@@ -288,6 +358,7 @@
     var params = new URLSearchParams(window.location.search);
     var speedInput = document.getElementById('oc-speed');
     var startInput = document.getElementById('oc-start');
+    var stopInput = document.getElementById('oc-stop');
 
     if (params.has('speed')) {
       var s = parseFloat(params.get('speed'));
@@ -295,7 +366,10 @@
     }
     if (params.has('start') && /^([01]?\d|2[0-3]):[0-5]\d$/.test(params.get('start'))) state.start = params.get('start');
 
+    if (/^([0-5]?\d|60)$/.test(params.get('stop') || '')) state.stop = +params.get('stop');
+
     speedInput.value = String(state.speed);
+    stopInput.value = state.stop;
     function paintRange() {
       var p = (state.speed - 10) / (35 - 10) * 100;
       speedInput.style.setProperty('--p', p.toFixed(1) + '%');
@@ -327,6 +401,11 @@
     startInput.addEventListener('blur', function () {
       startInput.value = state.start;
     });
+    stopInput.addEventListener('input', function () {
+      state.stop = Math.min(60, Math.max(0, Math.round(+stopInput.value) || 0));
+      update();
+    });
+    stopInput.addEventListener('blur', function () { stopInput.value = state.stop; });
     document.getElementById('oc-file').addEventListener('change', function (e) {
       if (e.target.files && e.target.files[0]) readFile(e.target.files[0]);
     });
@@ -340,12 +419,13 @@
     var t = null;
     window.addEventListener('resize', function () {
       clearTimeout(t);
-      t = setTimeout(function () { if (state.route) renderMap(state.route); }, 150);
+      t = setTimeout(function () { if (state.route) { renderMap(state.route); renderProfile(state.route); } }, 150);
     });
 
-    window.OpenCycle = { parseGpx: parseGpx, buildRoute: buildRoute, setRoute: setRoute, state: state };
     if (SAMPLE) setRoute(buildRoute(SAMPLE), true);
   }
+
+  window.OpenCycle = { parseGpx: parseGpx, buildRoute: buildRoute, setRoute: setRoute, state: state, steepest: steepest, stoppedBefore: stoppedBefore };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

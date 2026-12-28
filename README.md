@@ -17,7 +17,7 @@ Load your own ride with **Load a GPX**. The file is read in the browser and neve
 Deep links work too, for sharing a report at a set speed and start time:
 
 ```
-index.html?speed=24.5&start=06:15
+index.html?speed=24.5&start=06:15&stop=5
 ```
 
 ## What it shows
@@ -25,7 +25,9 @@ index.html?speed=24.5&start=06:15
 - Distance, total climbing, ride time at your average, and the finish time
 - The route drawn on a map with numbered checkpoints
 - A checkpoint table: kilometres, the clock time the group gets there, and the riding time since the previous point
-- Two controls: average speed (10 to 35 km/h) and start time
+- The elevation profile, with the high point, the low point and the steepest 200 m
+- Three controls: average speed (10 to 35 km/h), start time, and minutes per stop
+- **Send on WhatsApp**, which opens WhatsApp with the whole plan written out. A link is included for the sample ride only, because a GPX you load never leaves your browser
 
 ## What it reads from the GPX
 
@@ -41,7 +43,7 @@ A file with no waypoints still works: you get the start and the finish.
 
 - **Distance** is the haversine sum over the track.
 - **Climbing** smooths the elevation over five points, then counts rises with a 0.75 m threshold so GPS noise does not inflate it. It is a rough number on purpose. Barometric elevation in a file is better than GPS elevation.
-- **Times** are moving time at the average you set. Stops, regroups, red lights and chai are not in the number. The clock column is that moving time added to your start time, so real arrivals will be later. Ride to the road, not the clock.
+- **Times** are moving time at the average you set. The clock column adds that to your start time, plus your minutes per stop at every checkpoint between the start and the finish. Red lights and longer chai stops are not in it, so real arrivals will be later. Ride to the road, not the clock.
 
 ## The sample route
 
@@ -57,6 +59,7 @@ The trace is the club's own route as drawn on onthegomap.com/s/s3ss4idu, decoded
 | `races.html` | upcoming cycle races, ultras and rides in India. Add an event by copying an `<li>`; it hides itself once it is over |
 | `style.css` | Morning Pedal brand kit styling, fonts embedded |
 | `app.js` | GPX parsing, distance, climbing, splits, map |
+| `check.js` | checks the stop and gradient sums: `node check.js` |
 | `sample-route.js` | the preloaded ride |
 | `sample-route.gpx` | the same ride as a GPX you can load or copy |
 | `basemap-pune.js` | OpenStreetMap context for the sample area |
