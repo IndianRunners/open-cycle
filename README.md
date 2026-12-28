@@ -60,6 +60,7 @@ The trace is the club's own route as drawn on onthegomap.com/s/s3ss4idu, decoded
 | --- | --- |
 | `index.html` | the page |
 | `races.html` | upcoming cycle races, ultras and rides in India. Add an event by copying an `<li>`; it hides itself once it is over |
+| `guide.html` | cycling accessories of every kind, and short how-to guides |
 | `style.css` | Morning Pedal brand kit styling, fonts embedded |
 | `app.js` | GPX parsing, distance, climbing, splits, map |
 | `check.js` | checks the stop, gradient and wind sums: `node check.js` |
